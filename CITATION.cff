@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "pyvisco: A Python library for identifying Prony series parameters of linear viscoelastic materials"
+authors:
+  - family-names: "Springer"
+    given-names: "Martin"
+    orcid: "https://orcid.org/0000-0001-6803-108X"
+repository-code: "https://github.com/NatLabRockies/pyvisco"
+license: "BSD-3-Clause"
+version: "2.1.3"
