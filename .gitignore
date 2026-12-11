@@ -132,3 +132,6 @@ dmypy.json
 # Tutorial-generated figures
 tutorials/_figures/
 
+
+# Local copies of cited papers (copyrighted; do not commit)
+paper/references/
