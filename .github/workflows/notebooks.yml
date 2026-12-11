@@ -48,7 +48,7 @@ jobs:
 
       - name: Verification notebooks
         # nbval-lax: ipympl Canvas HTML repr is not cross-platform stable;
-        # numeric checks happen inside visco.verify.plot_fit_ANSYS.
+        # numeric agreement is asserted by visco.verify.check_fit_ANSYS.
         run: |
           pytest --nbval-lax \
             verification/verify_freq_master.ipynb \

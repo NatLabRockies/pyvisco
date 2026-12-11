@@ -7,6 +7,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from . import prony as _prony
+
 
 def load_prony_ANSYS(filepath):
     """
@@ -147,6 +149,170 @@ def prep_prony_ANSYS(df_prony, prony, E_0=None):
         "modul": m,
     }
     return prony_ANSYS
+
+
+def _eval_prony(prony_series, df_master):
+    """Evaluate a Prony series at the abscissa points of the master curve."""
+    modul = prony_series["modul"]
+    E_0 = prony_series["E_0"]
+    alpha_i = prony_series["df_terms"]["alpha_i"].values
+    tau_i = prony_series["df_terms"]["tau_i"].values
+    if df_master.domain == "freq":
+        omega = 2 * np.pi * df_master["f"].values
+        stor_loss = E_0 * _prony.E_freq_norm(omega, alpha_i, tau_i)
+        n = omega.size
+        return {f"{modul}_stor": stor_loss[:n], f"{modul}_loss": stor_loss[n:]}
+    t = df_master["t"].values
+    return {f"{modul}_relax": E_0 * _prony.E_relax_norm(t, alpha_i, tau_i)}
+
+
+def compare_fit_ANSYS(df_master, prony, prony_ANSYS, quantile=0.95):
+    """
+    Quantify the agreement between the Python and ANSYS Prony series fits.
+
+    Both Prony series are evaluated at the frequencies (or times) of the
+    master curve and compared point by point, using the ANSYS fit as the
+    reference. The Python fit is additionally compared with the measured
+    master curve, which anchors the modulus scale independently of the
+    instantaneous modulus used to construct the ANSYS reference.
+
+    Parameters
+    ----------
+    df_master : pandas.DataFrame
+        Contains the master curve data.
+    prony : dict
+        Contains the Python Prony series parameters.
+    prony_ANSYS : dict
+        Contains the ANSYS Prony series parameters, as returned by
+        `prep_prony_ANSYS`.
+    quantile : float, default = 0.95
+        Quantile of the relative deviation reported in column ``rel_q``.
+
+    Returns
+    -------
+    df_cmp : pandas.DataFrame
+        One row per compared quantity (e.g. ``E_stor``, ``E_loss`` or
+        ``E_relax``) with the median (``rel_median``), ``quantile``
+        (``rel_q``), and maximum (``rel_max``) relative deviation from the
+        ANSYS fit, the root-mean-square deviation from the ANSYS fit in
+        decades (``rms_log10``), and the median relative deviation of the
+        Python fit from the master curve data (``rel_median_master``).
+    """
+    y_py = _eval_prony(prony, df_master)
+    y_ansys = _eval_prony(prony_ANSYS, df_master)
+    rows = {}
+    for key, ref in y_ansys.items():
+        rel = np.abs(y_py[key] - ref) / np.abs(ref)
+        meas = df_master[key].values
+        rows[key] = {
+            "rel_median": np.median(rel),
+            "rel_q": np.quantile(rel, quantile),
+            "rel_max": rel.max(),
+            "rms_log10": np.sqrt(np.mean(np.log10(y_py[key] / ref) ** 2)),
+            "rel_median_master": np.median(np.abs(y_py[key] - meas) / np.abs(meas)),
+        }
+    return pd.DataFrame.from_dict(rows, orient="index")
+
+
+def check_fit_ANSYS(
+    df_master,
+    prony,
+    prony_ANSYS,
+    rtol=0.05,
+    quantile=0.95,
+    max_rms_log10=0.2,
+    rtol_master=0.05,
+):
+    """
+    Assert that the Python Prony series fit agrees with the ANSYS fit.
+
+    Four criteria are checked (see `compare_fit_ANSYS`):
+
+    1. All comparison metrics are finite (a ``NaN`` or infinite fit fails).
+    2. The storage modulus (frequency domain) or relaxation modulus (time
+       domain) deviates from the ANSYS fit by at most ``rtol`` at the
+       ``quantile`` fraction of the master curve points. These are the
+       quantities that define the material response in FEA.
+    3. The root-mean-square deviation in decades (``rms_log10``) of every
+       compared quantity, including the loss modulus, is at most
+       ``max_rms_log10``.
+    4. The median relative deviation of the Python storage or relaxation
+       modulus from the measured master curve is at most ``rtol_master``.
+       The ANSYS material card only stores normalized Prony terms, so the
+       ANSYS reference is scaled with an instantaneous modulus that may come
+       from the Python fit itself; this criterion detects errors in the
+       modulus scale that criteria 2 and 3 cannot.
+
+    A quantile rather than the maximum is used for criterion 2 because both
+    fits are only loosely constrained at the outermost points of the fit
+    window, where individual points can deviate substantially.
+
+    Parameters
+    ----------
+    df_master : pandas.DataFrame
+        Contains the master curve data.
+    prony : dict
+        Contains the Python Prony series parameters.
+    prony_ANSYS : dict
+        Contains the ANSYS Prony series parameters.
+    rtol : float, default = 0.05
+        Tolerated relative deviation of the storage or relaxation modulus
+        from the ANSYS fit.
+    quantile : float, default = 0.95
+        Fraction of master curve points that must satisfy ``rtol``.
+    max_rms_log10 : float, default = 0.2
+        Tolerated root-mean-square deviation in decades for every quantity.
+    rtol_master : float, default = 0.05
+        Tolerated median relative deviation of the storage or relaxation
+        modulus from the master curve data.
+
+    Returns
+    -------
+    df_cmp : pandas.DataFrame
+        Comparison metrics, see `compare_fit_ANSYS`.
+
+    Raises
+    ------
+    AssertionError
+        If any criterion is violated.
+    """
+    df_cmp = compare_fit_ANSYS(df_master, prony, prony_ANSYS, quantile)
+    modul = df_master.modul
+    primary = f"{modul}_stor" if df_master.domain == "freq" else f"{modul}_relax"
+
+    nonfinite = [
+        f"{key}: {col}={val}"
+        for key, row in df_cmp.iterrows()
+        for col, val in row.items()
+        if not np.isfinite(val)
+    ]
+    if nonfinite:
+        raise AssertionError(
+            "Non-finite comparison metrics (invalid Prony series fit):\n  " + "\n  ".join(nonfinite)
+        )
+
+    failures = []
+    if df_cmp.at[primary, "rel_q"] > rtol:
+        failures.append(
+            f"{primary}: {quantile:.0%} quantile of relative deviation "
+            f"{df_cmp.at[primary, 'rel_q']:.2%} exceeds rtol={rtol:.2%}"
+        )
+    for key, val in df_cmp["rms_log10"].items():
+        if val > max_rms_log10:
+            failures.append(
+                f"{key}: RMS log10 deviation {val:.3f} exceeds {max_rms_log10:.3f} decades"
+            )
+    if df_cmp.at[primary, "rel_median_master"] > rtol_master:
+        failures.append(
+            f"{primary}: median relative deviation from master curve "
+            f"{df_cmp.at[primary, 'rel_median_master']:.2%} exceeds "
+            f"rtol_master={rtol_master:.2%}"
+        )
+    if failures:
+        raise AssertionError(
+            "Python and ANSYS Prony series fits disagree:\n  " + "\n  ".join(failures)
+        )
+    return df_cmp
 
 
 def plot_fit_ANSYS(df_master, df_GMaxw, df_GMaxw_ANSYS, units):
