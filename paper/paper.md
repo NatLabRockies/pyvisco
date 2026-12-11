@@ -204,6 +204,11 @@ of handball-induced head injuries [@johansson2024handball]. A documented
 downstream FEA application is the wafer-curvature study of @lin2025polymerfilms,
 who imported the fitted Prony parameters into ANSYS Workbench.
 
+By providing a reproducible, open, and FEA-oriented Prony identification
+workflow, `pyvisco` complements existing rheology packages and lowers the
+barrier for materials researchers to share fitted parameters with engineers
+preparing viscoelastic material cards.
+
 # AI usage disclosure
 
 Generative AI tools were used during the preparation of the v2.x release and
