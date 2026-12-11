@@ -984,7 +984,7 @@ def plot_param(prony_list, labels=None):
             df.columns = [prony["label"]]
         df_list.append(df)
     df_bar = pd.concat(df_list, axis=1)
-    df_bar.sort_index(inplace=True)
+    df_bar = df_bar.sort_index()
 
     fig, ax1 = plt.subplots(figsize=(8, 0.75 * 4))
     df_bar.plot.bar(ax=ax1)

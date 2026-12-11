@@ -9,6 +9,10 @@ import os
 import numpy as np
 import pandas as pd
 
+# Reads both legacy .xls (Eplexor export) and .xlsx; replaces the deprecated
+# xlrd engine.
+EXCEL_ENGINE = "calamine"
+
 
 def _sanitize_path(path):
     """Normalize a user-provided file path.
@@ -174,8 +178,8 @@ def prep_csv(data):
     load.file : Returns bytes object to be used as input parameter `data`.
     """
     df = pd.read_csv(io.BytesIO(data), header=[0, 1])
-    df.dropna(inplace=True)
-    df.rename(columns=lambda s: s.strip(), inplace=True)
+    df = df.dropna()
+    df = df.rename(columns=lambda s: s.strip())
     units = dict(
         zip(
             df.columns.get_level_values(0).values,
@@ -213,8 +217,14 @@ def prep_excel(data):
     --------
     load.file : Returns bytes object to be used as input parameter `data`.
     """
-    df = pd.read_excel(io.BytesIO(data), "Exported Data", header=[0, 1], na_values="---")
-    df.dropna(inplace=True)
+    df = pd.read_excel(
+        io.BytesIO(data),
+        "Exported Data",
+        header=[0, 1],
+        na_values="---",
+        engine=EXCEL_ENGINE,
+    )
+    df = df.dropna()
     units = dict(
         zip(
             df.columns.get_level_values(0).values,
@@ -271,7 +281,7 @@ def Eplexor_raw(data, modul):
     """
     df, units = prep_excel(data)
 
-    df.rename(
+    df = df.rename(
         columns={
             "f": "f_set",
             f"{modul}'": f"{modul}_stor",
@@ -279,7 +289,6 @@ def Eplexor_raw(data, modul):
             f"|{modul}*|": f"{modul}_comp",
             "tan delta": "tan_del",
         },
-        inplace=True,
         errors="raise",
     )
     df_raw = df[["f_set", f"{modul}_stor", f"{modul}_loss", f"{modul}_comp", "tan_del", "T"]].copy()
@@ -288,7 +297,7 @@ def Eplexor_raw(data, modul):
 
     df_raw = get_sets(df_raw, num=0)
     arr_RefT = df_raw.groupby("Set")["T"].mean().round()
-    df_raw = df_raw.join(arr_RefT, on="Set", rsuffix="_round")
+    df_raw = df_raw.join(arr_RefT.rename("T_round"), on="Set")
     df_raw.domain = "freq"
     df_raw.modul = modul
 
@@ -375,7 +384,7 @@ def user_raw(data, domain, modul):
     df_raw, units = prep_csv(data)
 
     if domain == "freq":
-        df_raw.rename(
+        df_raw = df_raw.rename(
             columns={
                 "f": "f_set",
                 f"{modul}_stor": f"{modul}_stor",
@@ -383,13 +392,11 @@ def user_raw(data, domain, modul):
                 "T": "T",
                 "Set": "Set",
             },
-            inplace=True,
             errors="raise",
         )
     elif domain == "time":
-        df_raw.rename(
+        df_raw = df_raw.rename(
             columns={"t": "t_set", f"{modul}_relax": f"{modul}_relax", "T": "T", "Set": "Set"},
-            inplace=True,
             errors="raise",
         )
         df_raw["f_set"] = 1 / df_raw["t_set"]
@@ -398,7 +405,7 @@ def user_raw(data, domain, modul):
     units = get_units(units, modul, domain)
 
     arr_RefT = df_raw.groupby("Set")["T"].mean().round()
-    df_raw = df_raw.join(arr_RefT, on="Set", rsuffix="_round")
+    df_raw = df_raw.join(arr_RefT.rename("T_round"), on="Set")
     df_raw.domain = domain
     df_raw.modul = modul
     return df_raw, arr_RefT, units
@@ -447,7 +454,7 @@ def Eplexor_master(data, modul):
     load.file : Returns bytes object to be used as parameter `data`.
     load.check_units : Raises KeyError if units don't comply with conventions
     """
-    df = pd.read_excel(io.BytesIO(data), "Shiftlist", header=[0, 1, 2])
+    df = pd.read_excel(io.BytesIO(data), "Shiftlist", header=[0, 1, 2], engine=EXCEL_ENGINE)
 
     df_master_raw, units = prep_excel(data)
 
@@ -458,7 +465,7 @@ def Eplexor_master(data, modul):
     WLF = [RefT, C1, C2]
 
     df.columns = ["T", "log_aT", "DEL"]
-    df.drop(["DEL"], axis=1, inplace=True)
+    df = df.drop(["DEL"], axis=1)
     df_aT = df.round({"T": 0})
 
     # Put fitted WLF shift function in df
@@ -466,14 +473,13 @@ def Eplexor_master(data, modul):
     df_WLF.columns = ["RefT", "C1", "C2"]
 
     # Prep Master curve data into df
-    df_master_raw.rename(
+    df_master_raw = df_master_raw.rename(
         columns={
             f"{modul}'": f"{modul}_stor",
             f"{modul}''": f"{modul}_loss",
             f"|{modul}*|": f"{modul}_comp",
             "tan delta": "tan_del",
         },
-        inplace=True,
         errors="raise",
     )
 
@@ -560,16 +566,15 @@ def user_master(data, domain, RefT, modul):
     df_master, units = prep_csv(data)
 
     if domain == "freq":
-        df_master.rename(
+        df_master = df_master.rename(
             columns={"f": "f", f"{modul}_stor": f"{modul}_stor", f"{modul}_loss": f"{modul}_loss"},
-            inplace=True,
             errors="raise",
         )
         df_master["omega"] = 2 * np.pi * df_master["f"]
         df_master["t"] = 1 / df_master["f"]
     elif domain == "time":
-        df_master.rename(
-            columns={"t": "t", f"{modul}_relax": f"{modul}_relax"}, inplace=True, errors="raise"
+        df_master = df_master.rename(
+            columns={"t": "t", f"{modul}_relax": f"{modul}_relax"}, errors="raise"
         )
         df_master["f"] = 1 / df_master["t"]
         df_master["omega"] = 2 * np.pi * df_master["f"]
@@ -631,7 +636,7 @@ def user_shift(data_shift):
     Example input files can be found here: (TBD)
     """
     df_aT, units = prep_csv(data_shift)
-    df_aT.rename(columns={"T": "T", "log_aT": "log_aT"}, inplace=True, errors="raise")
+    df_aT = df_aT.rename(columns={"T": "T", "log_aT": "log_aT"}, errors="raise")
 
     check_units(units)
     return df_aT

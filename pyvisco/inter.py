@@ -814,7 +814,7 @@ class Control(Widgets):
                     print(f"{bcolors.FAIL}" + _msg + f"{bcolors.ENDC}")
             except Exception as e:
                 # Catch-all so unexpected errors (e.g. ImportError for
-                # ``xlrd`` when reading legacy .xls files) are surfaced in
+                # ``python-calamine`` when reading .xls files) are surfaced in
                 # the notebook instead of being silently swallowed by the
                 # widget observer machinery. Also echo to stderr so the
                 # traceback is visible in the server / Voila log even if the

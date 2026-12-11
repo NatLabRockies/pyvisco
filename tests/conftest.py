@@ -10,7 +10,16 @@ import pytest
 
 matplotlib.use("Agg")
 
+import matplotlib.pyplot as plt  # noqa: E402
+
 from pyvisco import load, master, prony  # noqa: E402  (after matplotlib.use)
+
+
+@pytest.fixture(autouse=True)
+def _close_figures():
+    """Close all matplotlib figures after each test to avoid leaking memory."""
+    yield
+    plt.close("all")
 
 
 @pytest.fixture(scope="session")
