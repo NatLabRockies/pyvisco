@@ -24,11 +24,18 @@ not stable across platforms. Instead, each notebook calls
 `visco.verify.check_fit_ANSYS`, which evaluates both Prony series at the
 master curve points and raises an `AssertionError` (failing the CI run) if
 
+- any comparison metric is not finite (e.g. a `NaN` fit),
 - the storage modulus (frequency domain) or relaxation modulus (time
   domain) of the pyvisco fit deviates by more than 5 % from the APDL fit
-  at more than 5 % of the points, or
+  at more than 5 % of the points,
 - the root-mean-square deviation of any compared quantity, including the
-  loss modulus, exceeds 0.2 decades.
+  loss modulus, exceeds 0.2 decades, or
+- the median deviation of the pyvisco storage or relaxation modulus from the
+  measured master curve exceeds 5 %. The APDL material cards store only
+  normalized Prony terms, so the APDL reference is scaled with an
+  instantaneous modulus that, in the frequency-domain cases, comes from the
+  pyvisco fit itself; this last criterion catches errors in the modulus
+  scale that would otherwise shift both fits together.
 
 The same checks run in the unit test suite
 (`tests/test_verify.py::test_check_fit_ANSYS_verification_cases`).

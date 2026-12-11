@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pytest
 from matplotlib.figure import Figure
 
@@ -177,7 +178,7 @@ def test_check_fit_ANSYS_verification_cases(case):
 def test_compare_fit_ANSYS_identical_series_is_zero():
     df_master, prony_py, _ = _verification_case("freq_master")
     df_cmp = verify.compare_fit_ANSYS(df_master, prony_py, prony_py)
-    assert (df_cmp == 0).all().all()
+    assert (df_cmp.drop(columns="rel_median_master") == 0).all().all()
 
 
 @pytest.mark.parametrize("case", ["freq_master", "time_master"])
@@ -186,4 +187,29 @@ def test_check_fit_ANSYS_detects_divergence(case):
     df_master, prony_py, prony_ansys = _verification_case(case)
     prony_bad = {**prony_py, "E_0": 1.2 * prony_py["E_0"]}
     with pytest.raises(AssertionError, match="exceeds rtol"):
+        verify.check_fit_ANSYS(df_master, prony_bad, prony_ansys)
+
+
+@pytest.mark.parametrize("case", ["freq_master", "freq_raw"])
+def test_check_fit_ANSYS_detects_scale_error_shared_with_reference(case):
+    """A wrong E_0 must fail even when the ANSYS reference inherits it.
+
+    The ANSYS cards store only normalized Prony terms, so in the frequency
+    cases the reference is scaled with the Python fit's E_0. A regression in
+    E_0 therefore moves both curves together and only the comparison with the
+    measured master curve can detect it.
+    """
+    df_master, prony_py, _ = _verification_case(case)
+    prony_bad = {**prony_py, "E_0": 1.2 * prony_py["E_0"]}
+    df_ansys = verify.load_prony_ANSYS(str(VERIFICATION_DIR / case / "prony_terms.MPL"))
+    prony_ansys = verify.prep_prony_ANSYS(df_ansys, prony_bad)
+    with pytest.raises(AssertionError, match="deviation from master curve"):
+        verify.check_fit_ANSYS(df_master, prony_bad, prony_ansys)
+
+
+@pytest.mark.parametrize("bad_E_0", [np.nan, np.inf])
+def test_check_fit_ANSYS_rejects_non_finite_fit(bad_E_0):
+    df_master, prony_py, prony_ansys = _verification_case("freq_master")
+    prony_bad = {**prony_py, "E_0": bad_E_0}
+    with pytest.raises(AssertionError, match="Non-finite"):
         verify.check_fit_ANSYS(df_master, prony_bad, prony_ansys)
