@@ -40,7 +40,7 @@ function fitting, and constrained non-linear least-squares optimization.
 
 `pyvisco` is an open-source Python library that automates this workflow.
 Given either raw isothermal measurements at multiple temperatures (from
-dynamic mechanical thermal analysis (DMTA) or relaxation experiments) or a
+dynamic mechanical thermal analysis or relaxation experiments) or a
 pre-assembled master curve, the library constructs the master curve via TTSP,
 fits Williams–Landel–Ferry (WLF) and polynomial shift functions, and
 identifies the relaxation times $\tau_i$ and moduli $E_i$ (or shear moduli
@@ -55,12 +55,17 @@ are verified against the curve-fitting routine of ANSYS APDL
 
 # Statement of need
 
-Viscoelastic analyses of polymers draw on Boltzmann superposition, the
-Generalized Maxwell model, time--frequency interconversion, and
+Linear viscoelastic material models are routinely required by researchers
+and engineers working with polymers in structural, thermal, and reliability
+analyses. The underlying mathematical framework is well established and
+combines the Boltzmann superposition integral, the Generalized Maxwell
+model, time--frequency interconversion via Fourier transformation, and
 TTSP [@brinson2015polymer; @ferry1980viscoelastic;
 @park1999methods; @roylance2001engineering; @williams1955temperature].
-The characterization workflow of @springer2020fracture illustrates the steps
-needed to translate measurements into a Prony series for FEA:
+This framework forms the basis of the characterization workflow described
+by @springer2020fracture, on which `pyvisco` is built. However, translating raw
+experimental data into a Prony series suitable for FEA is
+tedious and error-prone. The process typically requires:
 
 - shifting isothermal measurement sets in the frequency or time domain to
   form a master curve at a reference temperature;
@@ -73,8 +78,12 @@ needed to translate measurements into a Prony series for FEA:
 - optionally reducing the number of Prony terms to keep FEA simulations
   tractable.
 
-Researchers often assemble these steps in spreadsheets or scripts when
-their instrument software supports only part of the workflow. `pyvisco`:
+Many researchers implement this pipeline ad hoc in spreadsheets or short
+scripts. Furthermore, commercial dynamic mechanical thermal analysis (DMTA) software
+(e.g., Netzsch GABO Eplexor, TA Instruments TRIOS) typically allows only
+a subset of these steps and offers
+limited interoperability with FEA pre-processors. `pyvisco` was designed to
+fill this gap with a reproducible, open-source workflow that:
 
 1. accepts both raw and pre-shifted master-curve inputs in CSV or Eplexor
    Excel format;
@@ -91,45 +100,36 @@ material cards for viscoelastic FEA simulations.
 
 # State of the field
 
-Several tools support viscoelastic characterization:
+A number of tools touch parts of the viscoelastic characterization workflow:
 
 - **Commercial DMTA software** (Netzsch GABO Eplexor, TA Instruments TRIOS,
   Anton Paar RheoCompass) can construct master curves and fit shift
   functions, but Prony series export and reduced-term optimization for FEA
   are limited or absent, and licensing restricts reproducibility.
-- **`pyRheo`** [@miranda2024pyrheo] fits fractional and integer-order
-  constitutive models rather than targeting a DMTA-to-Prony workflow.
+- **`pyRheo`** [@miranda2024pyrheo] focuses on rheological model fitting
+  (fractional and integer-order constitutive models) but does not target
+  Prony-series identification for the Generalized Maxwell model used in FEA,
+  nor does it integrate the full TTSP pipeline.
 - **`RepTate`** [@boudara2020reptate] is an open-source desktop rheology
   suite with a graphical interface and precompiled binaries. Both packages
   support TTSP and discrete Maxwell-mode fitting; `pyvisco` focuses on
   preparing material parameters from laboratory measurements in a browser.
-- **MATLAB and Python scripts** implement study-specific fitting procedures
-  [@barrientos2019optimal; @park1999methods].
+- **Bespoke MATLAB/Python scripts** are common in the literature
+  [@barrientos2019optimal; @park1999methods] but are typically not packaged,
+  tested, or maintained beyond a single publication.
 
-Several approaches to spectrum identification are well established.
-@baumgaertel1989determination vary mode strengths and relaxation times,
-merging or eliminating modes to obtain a parsimonious discrete spectrum.
-@likhtman2005single fits equidistant Maxwell modes to the relaxation
-modulus to calculate the complex modulus. @takeh2013computer derive a
-discrete spectrum from a regularized continuous spectrum.
-
+Established approaches include selecting discrete relaxation modes
+[@baumgaertel1989determination], fitting Maxwell modes for time–frequency
+interconversion [@likhtman2005single], and deriving a discrete spectrum
+from a continuous one [@takeh2013computer].
 `pyvisco` has a narrower objective: reproduce the measured response over
 the experimental window with a practical number of Maxwell terms. By
 default it fits mode strengths on a logarithmic grid of relaxation times.
 The user can also refit with fewer terms and adjustable relaxation times.
-The contribution is the workflow from an instrument export or master curve
-to parameter tables, available through the Python API or in a browser
-without local installation.
-
-# Scope and limitations
-
-The fit describes linear viscoelastic response over the measurement window.
-Modes near its edges are less constrained, and the fitted spectrum need not
-be unique. Horizontal shifting assumes thermorheological simplicity.
-Converting tensile to shear relaxation for FEA requires an assumption or
-independent measurement of volumetric response. Finite-strain or damage
-behavior requires separate identification and validation. The APDL benchmarks
-compare fitted material responses, not FE simulation results.
+Horizontal shifting assumes thermorheological simplicity. Converting tensile
+to shear relaxation requires information about the volumetric response.
+The APDL benchmarks compare linear material responses within the measurement
+window; finite-strain or damage behavior requires separate validation.
 
 # Software design
 
@@ -188,26 +188,21 @@ above, added a verified test suite, modernized the packaging (PEP 621
 in addition to the interactive notebook so the library can be used in
 headless and continuous-integration contexts.
 
-Eight publications and reports document applications ranging from food
-science and pavement engineering to microelectronics and biomechanics.
-Most use the software for material characterization.
-@mirandavaldez2024methylcellulose used `pyvisco` to fit the generalized
-Maxwell baseline for comparison with fractional models of aqueous
-methylcellulose. Other groups fitted spectra for solid propellants
-[@gouhier2024solid] and cork agglomerates [@lebarbenchon2025foam], or
-reused fitting code for epoxy coatings [@tiefenthaler2025steel].
-@lin2024nidmta used the package to construct master curves, fit a WLF
-shift function, and identify five Prony terms for a packaging adhesive.
-
-The role of the software in subsequent simulations varies.
-@johansson2024handball used `pyvisco` to construct master curves before a
-separate fit and conversion for LS-DYNA. @shine2023bitumen reported FE
-simulations to determine specimen-geometry corrections for bitumen fatigue tests.
-@lin2025polymerfilms documented direct use of the fitted parameters:
-when WLF did not describe the measured shifts, they customized `pyvisco`
-to construct master curves at 17 reference temperatures. They imported the
-resulting Prony parameter sets into ANSYS Workbench and compared predicted
-film-on-wafer curvature with measurements.
+Beyond its originating use case, `pyvisco` has been adopted by independent
+research groups across a range of polymer-mechanics domains. To date the
+software has been used in at least eight peer-reviewed publications and
+technical reports, including: a generalized Maxwell baseline for fractional
+models of aqueous methylcellulose [@mirandavaldez2024methylcellulose];
+viscoelastic spectra for solid propellants [@gouhier2024solid];
+characterization of waterborne epoxy coatings [@tiefenthaler2025steel];
+structural-dynamic characterization of polymeric foams via time–temperature
+superposition [@lebarbenchon2025foam]; fatigue testing of bitumen binders
+using column specimens [@shine2023bitumen]; nano-indentation DMTA
+characterization of polymeric materials in microelectronic packaging
+[@lin2024nidmta]; and master-curve construction for biomechanical modeling
+of handball-induced head injuries [@johansson2024handball]. A documented
+downstream FEA application is the wafer-curvature study of @lin2025polymerfilms,
+who imported the fitted Prony parameters into ANSYS Workbench.
 
 # AI usage disclosure
 
