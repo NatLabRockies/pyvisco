@@ -20,9 +20,22 @@ These notebooks are executed end-to-end on every push by
 [`.github/workflows/notebooks.yml`](../.github/workflows/notebooks.yml)
 via `pytest --nbval-lax`. Output comparison is intentionally disabled:
 the notebooks use `%matplotlib ipympl`, whose Canvas widget HTML repr is
-not stable across platforms. The numeric comparison against the APDL
-reference happens inside `visco.verify.plot_fit_ANSYS`, so a successful
-run already confirms agreement with the reference fit.
+not stable across platforms. Instead, each notebook calls
+`visco.verify.check_fit_ANSYS`, which evaluates both Prony series at the
+master curve points and raises an `AssertionError` (failing the CI run) if
+
+- the storage modulus (frequency domain) or relaxation modulus (time
+  domain) of the pyvisco fit deviates by more than 5 % from the APDL fit
+  at more than 5 % of the points, or
+- the root-mean-square deviation of any compared quantity, including the
+  loss modulus, exceeds 0.2 decades.
+
+The same checks run in the unit test suite
+(`tests/test_verify.py::test_check_fit_ANSYS_verification_cases`).
+Individual points at the outermost edge of the fit window can deviate more
+strongly because both fits are only loosely constrained there; the
+per-quantity median, quantile, and maximum deviations are reported by
+`visco.verify.compare_fit_ANSYS`.
 
 ## Running locally
 
