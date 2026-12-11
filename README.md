@@ -10,6 +10,15 @@
 
 Pyvisco is a Python library that supports the identification of Prony series parameters for Generalized Maxwell models describing linear viscoelastic materials.
 
+## Statement of need
+
+Polymers used in engineering applications, such as encapsulants and backsheets in photovoltaic modules, structural adhesives, elastomeric seals and dampers, or hydrogels, show time- and temperature-dependent mechanical behavior. Finite element analysis (FEA) codes such as ANSYS or Abaqus describe this behavior with a Generalized Maxwell model whose parameters are given as a Prony series. Identifying these parameters from measurements is a tedious, error-prone, multi-step process: isothermal measurement sets must be shifted into a master curve (time-temperature superposition), a shift function (e.g., WLF or polynomial) must be fitted, the number and distribution of Prony terms must be chosen, a constrained least-squares problem must be solved, and the number of terms is often reduced to keep FEA simulations tractable. In practice this pipeline is frequently implemented ad hoc in spreadsheets or one-off scripts, and commercial DMTA software typically covers only part of it with limited export to FEA pre-processors.
+
+Pyvisco provides this workflow as a reproducible, open-source tool. It is intended for:
+
+* **Researchers and lab engineers characterizing polymeric materials** who need to turn dynamic mechanical thermal analysis (DMTA) or relaxation measurements into master curves, shift functions, and Prony series, including users without programming experience, who can use the browser-based app without installing anything.
+* **Simulation engineers preparing material cards for viscoelastic FEA** who need Prony series parameters (relaxation times and normalized relaxation moduli), optionally with a reduced number of terms, together with the shift-function coefficients that define the temperature dependence, with results verified against the curve-fitting routine of ANSYS APDL.
+
 ## Overview
 
 The mechanical response of linear viscoelastic materials is often described with Generalized Maxwell models. The necessary material model parameters are typically identified by fitting a Prony series to the experimental measurement data in either the frequency-domain (via Dynamic Mechanical Thermal Analysis) or time-domain (via relaxation measurements). Pyvisco performs the necessary data processing of the experimental measurements, mathematical operations, and curve-fitting routines to identify the Prony series parameters. The experimental data can be provided as raw measurement sets at different temperatures or as pre-processed master curves.
