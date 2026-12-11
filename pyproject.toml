@@ -25,7 +25,7 @@ classifiers = [
 ]
 dependencies = [
     "numpy>=1.26",
-    "pandas>=2.1",
+    "pandas>=2.2",
     "scipy>=1.11",
     "matplotlib>=3.8",
     "ipython>=8.20",
@@ -40,7 +40,7 @@ dependencies = [
     "voila>=0.5",
     # Excel input support
     "openpyxl>=3.1",
-    "xlrd>=2.0",
+    "python-calamine>=0.5",
 ]
 
 [project.optional-dependencies]
@@ -80,6 +80,8 @@ testpaths = ["tests"]
 filterwarnings = [
     # Plot helpers call fig.show(); harmless under the Agg backend used in tests.
     "ignore:FigureCanvasAgg is non-interactive:UserWarning",
+    # Upstream ipympl/traitlets issue raised when ipympl's Toolbar is created.
+    "ignore:Passing unrecognized arguments to super\\(Toolbar\\).__init__:DeprecationWarning",
 ]
 
 [tool.coverage.run]

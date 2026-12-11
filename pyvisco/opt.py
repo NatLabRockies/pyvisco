@@ -63,9 +63,11 @@ def nprony(df_master, prony_series, window="min", opt=1.5):
             dict_prony[N] = prony_series
 
     # Get least square residuals
-    err = pd.DataFrame()
-    for key, item in dict_prony.items():
-        err.at[key, "res"] = item["err"]
+    err = pd.DataFrame(
+        {"res": [item["err"] for item in dict_prony.values()]},
+        index=list(dict_prony.keys()),
+        dtype=float,
+    )
     err.modul = df_master.modul
 
     # Find optimal number of Prony terms
