@@ -48,8 +48,8 @@ $G_i$) of a Prony series compatible with the Generalized Maxwell model. An
 optional minimization routine produces a reduced-term Prony series suitable
 for computationally efficient FEA simulations. The library is accessible through
 a programmatic application programming interface (API) and through a
-Jupyter-based graphical user interface (`LinViscoFit.ipynb`) that runs without
-local installation as a Voila application on Hugging Face Spaces. Library outputs
+Jupyter-based [@kluyver2016jupyter] graphical user interface (`LinViscoFit.ipynb`) that runs without
+local installation as a Voilà [@voila2019] application on Hugging Face Spaces. Library outputs
 are verified against the curve-fitting routine of ANSYS APDL
 2021 R1 (ANSYS Inc., Canonsburg, Pennsylvania) using bundled reference cases.
 
@@ -89,7 +89,7 @@ fill this gap with a reproducible, open-source workflow that:
    Excel format;
 2. produces Prony series output cards directly usable in commercial FEA codes;
 3. is accessible to non-programmers through a browser-based notebook
-   interface (powered by `ipywidgets`) without local installation; and
+   interface (powered by `ipywidgets` [@ipywidgets2015]) without local installation; and
 4. is verified against ANSYS APDL on a reference benchmark set kept in the
    repository.
 
@@ -138,7 +138,7 @@ inputs. This functional, dataframe-centric design was chosen so that:
   tested in isolation;
 - intermediate states are first-class data artifacts that can be cached,
   exported, or visualized without re-running upstream computations; and
-- the user interface layer (`inter.py`, an `ipywidgets`-based controller)
+- the user interface layer (`inter.py`, an `ipywidgets`-based [@ipywidgets2015] controller)
   is a thin orchestration layer with no domain logic of its own.
 
 The Prony fit is formulated as a bound-constrained non-linear least-squares
@@ -155,7 +155,7 @@ progressively removes Prony terms and refits, using the ratio of residuals
 that the user can override. Numerical routines build on `numpy`
 [@harris2020array], `scipy` [@virtanen2020scipy], `pandas`
 [@mckinney2010data], and `matplotlib` [@hunter2007matplotlib]; the graphical
-user interface (GUI) is served by Voila as a Docker-based Hugging Face Space.
+user interface (GUI) is served by Voilà [@voila2019] as a Docker-based Hugging Face Space.
 
 Outputs include the fitted Prony parameters as CSV, plots in PNG, and a
 single ZIP archive bundling all results for downstream FEA use. The
