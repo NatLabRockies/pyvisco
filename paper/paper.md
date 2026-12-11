@@ -87,7 +87,8 @@ fill this gap with a reproducible, open-source workflow that:
 
 1. accepts both raw and pre-shifted master-curve inputs in CSV or Eplexor
    Excel format;
-2. produces Prony series output cards directly usable in commercial FEA codes;
+2. exports tabulated Prony parameters for preparing finite element material
+   input and, when fitted, WLF and polynomial shift-function coefficients;
 3. is accessible to non-programmers through a browser-based notebook
    interface (powered by `ipywidgets`) without local installation; and
 4. is verified against ANSYS APDL on a reference benchmark set kept in the
@@ -109,22 +110,26 @@ A number of tools touch parts of the viscoelastic characterization workflow:
   (fractional and integer-order constitutive models) but does not target
   Prony-series identification for the Generalized Maxwell model used in FEA,
   nor does it integrate the full TTSP pipeline.
-- **`RepTate`** [@boudara2020reptate] is an open-source rheology data
-  analysis suite with a Qt GUI; while powerful for rheological model
-  selection, it is primarily a desktop application and does not export
-  Prony-series cards specifically tuned for finite element use.
+- **`RepTate`** [@boudara2020reptate] is an open-source desktop rheology
+  suite with a graphical interface and precompiled binaries. Both packages
+  support TTSP and discrete Maxwell-mode fitting; `pyvisco` focuses on
+  preparing material parameters from laboratory measurements in a browser.
 - **Bespoke MATLAB/Python scripts** are common in the literature
   [@barrientos2019optimal; @park1999methods] but are typically not packaged,
   tested, or maintained beyond a single publication.
 
-`pyvisco` was built as a focused, reusable package because none of the above
-combine: (a) a full raw-data-to-Prony-series workflow in a single tool, (b)
-an optimization routine that yields a reduced-term Prony series suitable for
-FEA, (c) verification against a commercial FEA software's own fitting routine,
-and (d) a zero-install browser interface that lowers the barrier for
-non-Python users working in materials labs. Where alternatives are well suited to
-their target use cases, `pyvisco` complements them by closing the loop
-between DMTA measurements and FEA input decks.
+Established approaches include selecting discrete relaxation modes
+[@baumgaertel1989determination], fitting Maxwell modes for time–frequency
+interconversion [@likhtman2005single], and deriving a discrete spectrum
+from a continuous one [@takeh2013computer].
+`pyvisco` has a narrower objective: reproduce the measured response over
+the experimental window with a practical number of Maxwell terms. By
+default it fits mode strengths on a logarithmic grid of relaxation times.
+The user can also refit with fewer terms and adjustable relaxation times.
+Horizontal shifting assumes thermorheological simplicity. Converting tensile
+to shear relaxation requires information about the volumetric response.
+The APDL benchmarks compare linear material responses within the measurement
+window; finite-strain or damage behavior requires separate validation.
 
 # Software design
 
@@ -168,6 +173,8 @@ executed on every push via GitHub Actions to guard against regressions.
 `pyvisco` originated to support viscoelastic characterization of PV
 module encapsulants and interconnect adhesives, as part of the
 reliability and durability research described by @springer2020fracture.
+That study used the fitted adhesive properties in a finite element
+submodel of a shingled-cell PV module before the package was released.
 Since its initial public release in 2022 the package has been published on
 PyPI, archived on Zenodo with a DOI per release [@springer2022pyvisco],
 indexed by Read the Docs,
@@ -184,27 +191,23 @@ headless and continuous-integration contexts.
 Beyond its originating use case, `pyvisco` has been adopted by independent
 research groups across a range of polymer-mechanics domains. To date the
 software has been used in at least eight peer-reviewed publications and
-technical reports, including: fractional-calculus modeling of methylcellulose
-aqueous systems [@mirandavaldez2024methylcellulose]; finite-strain
-viscoelastic-damage modeling of solid propellants [@gouhier2024solid];
-characterization and modeling of waterborne epoxy varnish coatings for
-steel/epoxy laminates in electric machines [@tiefenthaler2025steel];
+technical reports, including: a generalized Maxwell baseline for fractional
+models of aqueous methylcellulose [@mirandavaldez2024methylcellulose];
+viscoelastic spectra for solid propellants [@gouhier2024solid];
+characterization of waterborne epoxy coatings [@tiefenthaler2025steel];
 structural-dynamic characterization of polymeric foams via time–temperature
 superposition [@lebarbenchon2025foam]; fatigue testing of bitumen binders
 using column specimens [@shine2023bitumen]; nano-indentation DMTA
 characterization of polymeric materials in microelectronic packaging
-[@lin2024nidmta]; viscoelastic characterization of polymer films
-[@lin2025polymerfilms]; and biomechanical modeling of handball-induced head
-injuries [@johansson2024handball]. These applications span food science,
-aerospace propellants, electric-machine manufacturing, cellular polymers,
-road-pavement engineering, microelectronics packaging, and sports
-biomechanics, demonstrating that the workflow generalizes well beyond its
-original PV context.
+[@lin2024nidmta]; and master-curve construction for biomechanical modeling
+of handball-induced head injuries [@johansson2024handball]. A documented
+downstream FEA application is the wafer-curvature study of @lin2025polymerfilms,
+who imported the fitted Prony parameters into ANSYS Workbench.
 
 By providing a reproducible, open, and FEA-oriented Prony identification
 workflow, `pyvisco` complements existing rheology packages and lowers the
-barrier for materials researchers to share viscoelastic material cards in a
-form directly usable by the wider engineering community.
+barrier for materials researchers to share fitted parameters with engineers
+preparing viscoelastic material cards.
 
 # AI usage disclosure
 
